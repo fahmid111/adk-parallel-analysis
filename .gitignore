@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and local configuration
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+*~
+
+# MD trajectory/topology data (download reproducibly; never commit)
+*.dcd
+*.xtc
+*.trr
+*.nc
+*.psf
+data/adk_equilibrium/
+
+# Runtime and HPC artifacts
+*.log
+slurm-*.out
+*.pid
+.cache/
+
+# Generated analysis intermediates
+results/raw/**
+
+# Keep directory placeholders when added
+!results/raw/.gitkeep
+
