@@ -1,0 +1,28 @@
+{
+  "dataset": {
+    "title": "Molecular dynamics trajectory for benchmarking MDAnalysis",
+    "authors": [
+      "Sean Seyler",
+      "Oliver Beckstein"
+    ],
+    "doi": "10.6084/m9.figshare.5108170.v1",
+    "landing_page": "https://figshare.com/articles/dataset/Molecular_dynamics_trajectory_for_benchmarking_MDAnalysis/5108170/1",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "output_subdirectory": "adk_equilibrium"
+  },
+  "files": [
+    {
+      "role": "topology",
+      "filename": "adk4AKE.psf",
+      "download_url": "https://figshare.com/ndownloader/files/8672230",
+      "sha256": "1aa947d58fb41b6805dc1e7be4dbe65c6a8f4690f0bd7fc2ae03e7bd437085f4"
+    },
+    {
+      "role": "trajectory",
+      "filename": "1ake_007-nowater-core-dt240ps.dcd",
+      "download_url": "https://figshare.com/ndownloader/files/8672074",
+      "sha256": "598fcbcfcc425f6eafbe9997238320fcacc6a4613ecce061e1521732bab734bf"
+    }
+  ]
+}
