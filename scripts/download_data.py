@@ -33,8 +33,8 @@ def load_manifest(data_dir: Path) -> dict[str, Any]:
         return json.load(handle)
 
 
-def download_file(url: str, destination: Path) -> None:
-    """Download *url* atomically to *destination*."""
+def download_file(url: str, destination: Path) -> int:
+    """Download *url* atomically and return the number of received bytes."""
     temporary = destination.with_name(f"{destination.name}.part")
     if temporary.exists():
         temporary.unlink()
@@ -44,7 +44,12 @@ def download_file(url: str, destination: Path) -> None:
         headers={"User-Agent": "adk-parallel-analysis/0.1"},
     )
     try:
-        with urllib.request.urlopen(request) as response, temporary.open("wb") as out:
+        with urllib.request.urlopen(request, timeout=120) as response, temporary.open(
+            "wb"
+        ) as out:
+            status = getattr(response, "status", None)
+            if status is not None and not 200 <= status < 300:
+                raise RuntimeError(f"HTTP {status} returned for {url}")
             total = response.headers.get("Content-Length")
             expected_bytes = int(total) if total is not None else None
             downloaded_bytes = 0
@@ -61,14 +66,25 @@ def download_file(url: str, destination: Path) -> None:
                     )
             if expected_bytes:
                 print()
+            if downloaded_bytes == 0:
+                raise RuntimeError(
+                    f"Figshare returned an empty response for {url}; trying the "
+                    "next official endpoint."
+                )
+            if expected_bytes is not None and downloaded_bytes != expected_bytes:
+                raise RuntimeError(
+                    f"Incomplete response from {url}: expected {expected_bytes} "
+                    f"bytes, received {downloaded_bytes}."
+                )
         os.replace(temporary, destination)
+        return downloaded_bytes
     except BaseException:
         if temporary.exists():
             temporary.unlink()
         raise
 
 
-def obtain_file(record: dict[str, str], output_dir: Path) -> None:
+def obtain_file(record: dict[str, Any], output_dir: Path) -> None:
     destination = output_dir / record["filename"]
     expected_digest = record["sha256"].lower()
 
@@ -83,17 +99,35 @@ def obtain_file(record: dict[str, str], output_dir: Path) -> None:
             "unexpected file deliberately, then rerun the downloader."
         )
 
-    print(f"Downloading {record['filename']} from {record['download_url']}")
-    download_file(record["download_url"], destination)
+    urls = record.get("download_urls")
+    if not isinstance(urls, list) or not urls:
+        raise ValueError(f"No download URLs recorded for {record['filename']}")
 
-    observed_digest = sha256sum(destination)
-    if observed_digest != expected_digest:
-        destination.unlink()
-        raise RuntimeError(
-            f"Checksum failure for {destination}: expected {expected_digest}, "
-            f"observed {observed_digest}. The invalid download was removed."
-        )
-    print(f"Verified SHA-256: {observed_digest}")
+    errors: list[str] = []
+    for url in urls:
+        print(f"Downloading {record['filename']} from {url}")
+        try:
+            downloaded_bytes = download_file(url, destination)
+            observed_digest = sha256sum(destination)
+            if observed_digest != expected_digest:
+                destination.unlink()
+                raise RuntimeError(
+                    f"Checksum mismatch: expected {expected_digest}, observed "
+                    f"{observed_digest}."
+                )
+        except (OSError, RuntimeError, ValueError) as error:
+            errors.append(f"{url}: {error}")
+            print(f"  Endpoint failed: {error}", file=sys.stderr)
+            continue
+
+        print(f"Downloaded {downloaded_bytes / 2**20:.1f} MiB")
+        print(f"Verified SHA-256: {observed_digest}")
+        return
+
+    details = "\n  - ".join(errors)
+    raise RuntimeError(
+        f"All Figshare endpoints failed for {record['filename']}:\n  - {details}"
+    )
 
 
 def parse_args() -> argparse.Namespace:

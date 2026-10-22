@@ -15,13 +15,21 @@
     {
       "role": "topology",
       "filename": "adk4AKE.psf",
-      "download_url": "https://figshare.com/ndownloader/files/8672230",
+      "figshare_file_id": 8672230,
+      "download_urls": [
+        "https://api.figshare.com/v2/file/download/8672230",
+        "https://figshare.com/ndownloader/files/8672230"
+      ],
       "sha256": "1aa947d58fb41b6805dc1e7be4dbe65c6a8f4690f0bd7fc2ae03e7bd437085f4"
     },
     {
       "role": "trajectory",
       "filename": "1ake_007-nowater-core-dt240ps.dcd",
-      "download_url": "https://figshare.com/ndownloader/files/8672074",
+      "figshare_file_id": 8672074,
+      "download_urls": [
+        "https://api.figshare.com/v2/file/download/8672074",
+        "https://figshare.com/ndownloader/files/8672074"
+      ],
       "sha256": "598fcbcfcc425f6eafbe9997238320fcacc6a4613ecce061e1521732bab734bf"
     }
   ]
