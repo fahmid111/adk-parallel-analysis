@@ -1,230 +1,330 @@
-# Parallel Analysis and Visualization of an Adenylate Kinase MD Trajectory
+# Parallel Analysis of an Adenylate Kinase MD Trajectory
 
-This project will analyze a 1.004 microsecond atomistic molecular-dynamics
-trajectory of apo adenylate kinase with matched serial and MPI-parallel Python
-implementations. It combines a biochemical study of large-scale domain motion
-with a controlled investigation of trajectory-analysis scalability.
+**CSCI 596 Final Project — Abu Humayed Azim Fahmid**
 
-The project is under active development. This README describes the planned
-work; it does not claim that scientific analyses or performance benchmarks
-have already been completed.
-
-## Scientific questions
-
-Adenylate kinase contains a relatively stable CORE and two mobile regions: the
-AMP-binding NMP domain and ATP-binding LID domain. The analysis will ask:
-
-1. Which residues and domains are most flexible?
-2. How does overall protein shape change over the trajectory?
-3. Which major conformational states are sampled?
-4. How do residue-contact probabilities change across the ensemble?
-5. Which calculations benefit from MPI frame decomposition?
-6. When do trajectory I/O, MPI communication, and root-only postprocessing
-   limit speedup?
-
-The working hypothesis is that NMP and LID fluctuate more than CORE and that
-contact-map and coordinate-feature calculations parallelize more effectively
-than inexpensive per-frame metrics. This hypothesis will be tested rather than
-assumed.
+This project analyzes a 1.00464-µs molecular-dynamics trajectory of apo
+adenylate kinase with pure Serial, shared-memory OpenMP, and
+distributed-memory MPI implementations. All three methods perform the same
+four scientific tasks: structural alignment, RMSD, radius of gyration, and
+RMSF. Parallel outputs are checked numerically against the Serial reference.
 
 ## Dataset
 
 The input is the public *Molecular dynamics trajectory for benchmarking
-MDAnalysis* dataset by Sean Seyler and Oliver Beckstein:
+MDAnalysis* dataset by Sean Seyler and Oliver Beckstein.
 
-- DOI: <https://doi.org/10.6084/m9.figshare.5108170.v1>
-- License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- System: apo adenylate kinase, solvent and ions removed
-- Trajectory: 4,187 frames, 3,341 atoms, approximately 1.004 microseconds
-- Saved interval: 240 ps per frame
-- Alignment: frames are superimposed on the CORE domain
+| Property | Value |
+| --- | --- |
+| Protein | Apo adenylate kinase |
+| Topology | `adk4AKE.psf` |
+| Trajectory | `1ake_007-nowater-core-dt240ps.dcd` |
+| Frames | 4,187, numbered 0–4,186 |
+| Protein atoms | 3,341 |
+| Residues and Cα atoms | 214 |
+| Saved interval | 0.240 ns |
+| Recorded span | 1,004.64 ns |
+| Dataset license | CC BY 4.0 |
+| DOI | <https://doi.org/10.6084/m9.figshare.5108170.v1> |
 
-Required files:
-
-| Role | Filename | Expected SHA-256 |
-| --- | --- | --- |
-| Topology | `adk4AKE.psf` | `1aa947d58fb41b6805dc1e7be4dbe65c6a8f4690f0bd7fc2ae03e7bd437085f4` |
-| Trajectory | `1ake_007-nowater-core-dt240ps.dcd` | `598fcbcfcc425f6eafbe9997238320fcacc6a4613ecce061e1521732bab734bf` |
-
-Download and verify both files with:
+The PSF and DCD files are excluded from Git because of their size. Download
+and verify them against the recorded SHA-256 checksums with:
 
 ```bash
 python scripts/download_data.py --data-dir data
 ```
 
-The files are saved under `data/adk_equilibrium/`. Raw PSF/DCD files are
-intentionally ignored by Git; `data/manifest.json` records their provenance,
-download locations, license, and expected hashes.
+## Scientific calculations
 
-## Planned analyses
+### 1. Structural alignment
 
-The serial and MPI paths will share the same numerical kernels and selections.
+Frame 0 is the reference structure. Every analyzed frame is translated and
+rotated onto frame 0 with the Kabsch algorithm, using the stable CORE Cα atoms
+as the fitting selection. The fitted coordinates are used for RMSD and RMSF,
+so whole-protein motion through the simulation box is not counted as internal
+protein motion.
 
-- C-alpha RMSD for CORE, NMP, LID, and the complete protein after CORE fitting
-- Mass-weighted whole-protein radius of gyration
-- Per-residue C-alpha RMSF using a two-pass distributed algorithm
-- Mean C-alpha residue-contact probabilities with configurable sequence-neighbor
-  exclusion
-- PCA of consistently CORE-aligned C-alpha coordinate features
-- KMeans clustering in PCA space with silhouette-based model selection
-- Export of the real trajectory frame nearest each cluster centroid
+### 2. RMSD
 
-Default domain definitions will remain configurable:
+RMSD measures the displacement from frame 0 after the CORE fit. Four time
+series are calculated:
 
-- NMP: residues 30-59
-- LID: residues 122-159
-- CORE: residues 1-29, 60-121, and 160-214
+| Selection | Residues | Cα atoms |
+| --- | --- | ---: |
+| CORE | 1–29, 60–121, 160–214 | 146 |
+| NMP | 30–59 | 30 |
+| LID | 122–159 | 38 |
+| Complete protein | 1–214 | 214 |
 
-## Parallel-computing design
+| Selection | Mean RMSD (Å) | Minimum (Å) | Maximum (Å) |
+| --- | ---: | ---: | ---: |
+| CORE | 2.164219 | 0.000000 | 4.384262 |
+| NMP | 11.156469 | 0.000000 | 16.352624 |
+| LID | 15.431111 | 0.000000 | 29.889874 |
+| Complete protein | 7.978772 | 0.000000 | 14.197776 |
 
-Selected trajectory frames will be divided into balanced contiguous blocks.
-Every rank will independently open the topology and trajectory and process only
-its assigned frames. NumPy-buffer MPI collectives will combine coordinate sums,
-RMSF deviations, contact counts, and frame counts. Modest per-frame tables and
-PCA feature blocks will be gathered, sorted by original frame index, and
-written only by rank zero.
+![Domain and complete-protein RMSD](docs/figures/01_rmsd.png)
 
-The one-rank MPI implementation will be the primary speedup baseline so that
-process counts are compared using identical algorithms. A separate serial
-implementation will serve as an independent correctness reference.
+### 3. Radius of gyration
 
-## Validation strategy
+The mass-weighted radius of gyration measures the compactness of the complete
+protein in each frame. It uses all 3,341 protein atoms and their masses. The
+quantity is unchanged by translation or rotation, so it can be evaluated from
+the original frame coordinates.
 
-Full-scale calculations will not begin until small tests pass. Validation will
-include:
+| Mean (Å) | Minimum (Å) | Maximum (Å) |
+| ---: | ---: | ---: |
+| 19.918965 | 17.204623 | 22.477112 |
 
-- synthetic unit tests for decomposition and every numerical kernel;
-- exact frame coverage without overlap, including non-divisible frame counts;
-- 20-50-frame serial and two-rank MPI smoke tests;
-- exact agreement for frame identities, ordering, and contact counts;
-- tolerance-based agreement for floating-point time series and reductions;
-- structural sanity checks for finite values, symmetry, ranges, PCA dimensions,
-  cluster assignments, and representative-frame indices.
+![Mass-weighted protein radius of gyration](docs/figures/02_radius_of_gyration.png)
 
-No scientific or benchmark result will be reported unless it was actually
-computed and validated.
+### 4. RMSF
 
-## Benchmark plan
+RMSF measures each residue's fluctuation around its mean aligned position over
+the complete trajectory. One value is reported for each of the 214 Cα atoms;
+the output also labels each residue as CORE, NMP, or LID so domain summaries
+can be calculated directly.
 
-The full validated workload will be run with at least 1, 2, and 4 MPI ranks,
-and with 8 ranks when resources allow. Each process count will have at least
-three repetitions. Timing will use `MPI.Wtime()` and report the maximum time
-across ranks for parallel phases.
+| Domain | Cα values | Mean RMSF (Å) | Minimum (Å) | Maximum (Å) |
+| --- | ---: | ---: | ---: | ---: |
+| CORE | 146 | 1.124593 | 0.494687 | 2.873519 |
+| NMP | 30 | 2.679466 | 1.341607 | 3.752135 |
+| LID | 38 | 4.308452 | 2.160167 | 6.223413 |
 
-The benchmark will preserve individual runs and summarize median runtime,
-speedup, and parallel efficiency. Dataset opening, frame reading, scientific
-computation, MPI communication, and output writing will be recorded
-separately. Root-only PCA, clustering, and plotting will be reported outside
-the primary parallel speedup and discussed using Amdahl's law.
+![Per-residue Cα RMSF](docs/figures/03_rmsf_domains.png)
 
-## Implementation roadmap
+Across this trajectory, LID has the largest RMSD and RMSF, NMP is the next
+most mobile region, and CORE is the most stable. These are observations from
+this trajectory rather than independent experimental measurements.
 
-### Phase 1: reproducible foundation
+## Output files
 
-- Establish the repository, environment specification, package layout, and
-  configuration file.
-- Download the dataset, verify checksums, and inspect topology, trajectory, and
-  domain selections.
-- Add dataset provenance, licensing, and citation metadata.
+Each implementation writes the same scientific files:
 
-### Phase 2: scientific kernels and unit tests
+| File | Contents |
+| --- | --- |
+| `rmsd.csv` | Frame, time, and four RMSD series |
+| `radius_of_gyration.csv` | Frame, time, and mass-weighted radius of gyration |
+| `rmsf.csv` | Residue number, residue name, domain, and Cα RMSF |
+| `metadata.json` | Dataset selection, alignment, and implementation details |
+| `timing.json` | Read, computation, communication, write, analysis, and total times |
 
-- Implement balanced frame decomposition.
-- Implement RMSD, radius of gyration, contact, RMSF, and coordinate-feature
-  kernels on synthetic NumPy arrays.
-- Test known numerical examples and output schemas.
+Regenerate the three report figures from any complete result directory with:
 
-### Phase 3: serial reference pipeline
+```bash
+python scripts/plot_final.py \
+  --results results/raw/full_serial \
+  --output docs/figures
+```
 
-- Build the trajectory reader and pure-serial workflow.
-- Run a 50-frame smoke test and inspect scientific sanity checks.
-- Preserve original trajectory indices and physical time in every output.
+## Parallel implementations
 
-### Phase 4: MPI pipeline and equivalence
+### Serial
 
-- Implement rank-local frame processing and collective reductions/gathers.
-- Add two-pass distributed RMSF and distributed contact accumulation.
-- Run a two-rank smoke test and compare every output with the serial reference.
+The Serial implementation streams frames in order and is the correctness
+reference. The scientific formulas and Kabsch fit are in
+[`metrics.py`](src/adk_analysis/metrics.py); the trajectory loop is in
+[`serial.py`](src/adk_analysis/serial.py).
 
-### Phase 5: postprocessing and biochemical interpretation
+### OpenMP
 
-- Gather coordinate features and run PCA and conformational clustering.
-- Export representative PDB structures.
-- Generate publication-quality scientific tables and figures.
+The OpenMP implementation uses one Python process. It loads the selected
+coordinates and calls compiled C/OpenMP kernels for batched RMSD, radius of
+gyration, and RMSF. Kabsch alignment uses the same implementation as Serial.
+The main files are [`openmp.py`](src/adk_analysis/openmp.py) and
+[`openmp_kernels.c`](src/adk_analysis/openmp_kernels.c).
 
-### Phase 6: performance study and reporting
+### MPI
 
-- Execute repeated 1-, 2-, 4-, and, if available, 8-rank benchmarks.
-- Produce runtime, speedup, efficiency, and timing-breakdown figures.
-- Complete methodology, results, limitations, and final-report documents.
-- Run the full automated test suite from a clean environment.
+MPI divides the frame indices into balanced contiguous blocks. Each rank reads
+and analyzes its own frames. RMSF uses two distributed passes: the first
+reduces aligned coordinate sums to a global mean, and the second reduces
+squared deviations around that mean. Rank 0 orders the frame results and
+writes the shared output files. See
+[`parallel.py`](src/adk_analysis/parallel.py).
 
-## Planned repository layout
+## Correctness and performance
+
+The validation code compares frame identity, all RMSD columns, radius of
+gyration, per-residue RMSF, schemas, and scientific value ranges. A workflow
+fails if OpenMP or MPI differs from the Serial reference beyond the configured
+floating-point tolerances.
+
+| Comparison | Result | Checks passed |
+| --- | --- | ---: |
+| Serial versus OpenMP | PASS | 16/16 |
+| Serial versus MPI | PASS | 16/16 |
+
+Strong scaling uses each method's one-worker implementation as its own
+baseline:
+
+```text
+speedup(p)    = analysis_time(1) / analysis_time(p)
+efficiency(p) = speedup(p) / p
+```
+
+### Strong-scaling results
+
+SLURM job `7155456` performed 90 full-trajectory analyses of the current
+four-calculation workload: ten Serial runs and ten runs at each OpenMP and MPI
+worker count. Every run analyzed all 4,187 frames. Values are mean ± sample
+standard deviation across the ten paired repetitions.
+
+| Method | Workers | Mean analysis time (s) | Mean speedup | Mean efficiency |
+| --- | ---: | ---: | ---: | ---: |
+| Serial | 1 | 2.253392 ± 0.010596 | — | — |
+| OpenMP | 1 | 0.707709 ± 0.006312 | 1.0000 ± 0.0000 | 100.00% ± 0.00% |
+| OpenMP | 2 | 0.691791 ± 0.005920 | 1.0230 ± 0.0078 | 51.15% ± 0.39% |
+| OpenMP | 4 | 0.682075 ± 0.004379 | 1.0376 ± 0.0130 | 25.94% ± 0.32% |
+| OpenMP | 8 | 0.685520 ± 0.004215 | 1.0324 ± 0.0111 | 12.91% ± 0.14% |
+| MPI | 1 | 2.275067 ± 0.010289 | 1.0000 ± 0.0000 | 100.00% ± 0.00% |
+| MPI | 2 | 1.166812 ± 0.004214 | 1.9498 ± 0.0122 | 97.49% ± 0.61% |
+| MPI | 4 | 0.610199 ± 0.003953 | 3.7285 ± 0.0214 | 93.21% ± 0.54% |
+| MPI | 8 | 0.336122 ± 0.014038 | 6.7786 ± 0.2689 | 84.73% ± 3.36% |
+
+| Runtime | Speedup |
+| --- | --- |
+| ![Strong-scaling runtime](docs/figures/04_strong_scaling_runtime.png) | ![Strong-scaling speedup](docs/figures/05_strong_scaling_speedup.png) |
+
+| Parallel efficiency | Efficiency by repetition |
+| --- | --- |
+| ![Strong-scaling efficiency](docs/figures/06_strong_scaling_efficiency.png) | ![Efficiency for every repetition](docs/figures/07_efficiency_by_repetition.png) |
+
+MPI retains 84.73% mean efficiency at eight ranks. OpenMP shows little
+thread-only speedup because trajectory reading, Kabsch alignment, and output
+work remain serial or outside the compiled parallel kernels, while the retained
+per-frame numerical kernels are small.
+
+The ten-repetition job runs Serial once per repetition and OpenMP and MPI with
+1, 2, 4, and 8 workers. It reports each repetition plus the mean and sample
+standard deviation. Fresh performance results are written under the submitted
+job's result directory, so measurements always correspond to the current
+four-calculation workload.
+
+The published aggregate values are also available in
+[`benchmarks/job_7155456_efficiency_summary.csv`](benchmarks/job_7155456_efficiency_summary.csv).
+
+## Reproduce the project
+
+### 1. Clone and create the environment
+
+```bash
+git clone https://github.com/fahmid111/adk-parallel-analysis.git
+cd adk-parallel-analysis
+
+conda env create --file environment.yml
+conda activate adk-analysis
+python -m pip install --no-build-isolation --no-deps --editable .
+```
+
+### 2. Download and inspect the dataset
+
+```bash
+python scripts/download_data.py --data-dir data
+python scripts/inspect_dataset.py \
+  --config config/default.yaml \
+  --output results/dataset_inspection.json
+```
+
+### 3. Run the complete workflow
+
+```bash
+ADK_ENV_PREFIX="$CONDA_PREFIX" \
+sbatch --account=YOUR_ACCOUNT --partition=YOUR_PARTITION \
+  slurm/complete_project.sbatch
+```
+
+If the cluster requires a compiler module, also set it during submission, for
+example `ADK_GCC_MODULE=gcc/13.3.0`.
+
+This performs the preflight, compiles the OpenMP backend, runs tests, validates
+a 50-frame smoke test, analyzes all 4,187 frames with all three methods,
+validates the full outputs, runs repeated scaling experiments, creates figures,
+and writes `results/project_complete.json`.
+
+### 4. Run the ten-repetition scaling experiment
+
+```bash
+ADK_ENV_PREFIX="$CONDA_PREFIX" \
+sbatch --account=YOUR_ACCOUNT --partition=YOUR_PARTITION \
+  slurm/benchmark_10x.sbatch
+```
+
+| Method | Workers | Repetitions | Frames per run |
+| --- | --- | ---: | ---: |
+| Serial | 1 process | 10 | 4,187 |
+| OpenMP | 1, 2, 4, 8 threads | 10 each | 4,187 |
+| MPI | 1, 2, 4, 8 ranks | 10 each | 4,187 |
+
+The output directory is `results/benchmarks_10x/job_<SLURM_JOB_ID>/`. It
+contains per-run timings, per-repetition efficiency, summary statistics, logs,
+figures, and a completion record.
+
+Monitor the job with:
+
+```bash
+squeue -j <JOB_ID>
+tail -f logs/benchmark10x_<JOB_ID>.out
+```
+
+## Run one implementation
+
+```bash
+python scripts/build_openmp.py
+
+python scripts/run_serial.py \
+  --config config/default.yaml \
+  --output results/manual_serial
+
+python scripts/run_openmp.py \
+  --config config/default.yaml \
+  --threads 8 \
+  --library build/openmp/libadk_openmp.so \
+  --output results/manual_openmp
+
+mpiexec -n 8 python scripts/run_parallel.py \
+  --config config/default.yaml \
+  --output results/manual_mpi
+```
+
+## Repository structure
 
 ```text
 adk-parallel-analysis/
-|-- config/                 # Scientific selections and runtime settings
-|-- data/                   # Manifest plus ignored downloaded trajectory data
-|-- docs/                   # Methodology, results, and final report
-|-- results/
-|   |-- figures/
-|   |-- raw/
-|   |-- structures/
-|   `-- tables/
-|-- scripts/                # Download, analysis, postprocessing, benchmarks
-|-- src/adk_analysis/       # Reusable scientific and MPI implementation
-|-- tests/                  # Unit, integration, validation, and MPI tests
-|-- environment.yml
-|-- pyproject.toml
-`-- README.md
+├── benchmarks/              recorded scaling summary
+├── config/                  analysis selections and frame range
+├── data/                    manifest; downloaded trajectory is ignored
+├── docs/figures/            figures embedded in this report
+├── scripts/                 run, validate, benchmark, and plotting tools
+├── slurm/                   complete and ten-run jobs
+├── src/adk_analysis/        scientific and parallel implementations
+├── tests/                   numerical, output, backend, and MPI tests
+├── environment.yml          Conda environment
+├── pyproject.toml           Python package metadata
+└── README.md                project report and run guide
 ```
 
-## Expected workflow
+## Limitations
 
-The commands below describe the target interface. Analysis commands will be
-enabled as their corresponding roadmap phases are implemented.
+- Only one trajectory is analyzed; there are no independent simulation replicates.
+- Solvent and ions are absent from the stored trajectory.
+- OpenMP preloading uses more memory than the streaming Serial and MPI paths.
+- Cross-method runtimes include differences in execution strategy.
+- Performance values depend on the dataset, software environment, and hardware.
 
-```bash
-# Download and verify data (available now)
-python scripts/download_data.py --data-dir data
+## Data and version-control policy
 
-# Create the software environment
-conda env create -f environment.yml
-conda activate adk-analysis
+The repository versions source code, configuration, tests, this README, and
+small figures. The trajectory, compiled libraries, caches, logs, and benchmark
+intermediates remain excluded by [`.gitignore`](.gitignore).
 
-# Run tests and smoke analyses
-pytest -q
-python scripts/run_serial.py --config config/default.yaml --max-frames 50
-mpiexec -n 2 python scripts/run_parallel.py \
-  --config config/default.yaml --max-frames 50
+## References
 
-# Run the validated full workflow
-mpiexec -n 1 python scripts/run_parallel.py --config config/default.yaml
-mpiexec -n 4 python scripts/run_parallel.py --config config/default.yaml
-python scripts/run_postprocess.py --config config/default.yaml
-python scripts/run_benchmarks.py --config config/default.yaml \
-  --processes 1 2 4 8 --repetitions 3
-```
+1. Seyler, S. and Beckstein, O. *Molecular dynamics trajectory for benchmarking MDAnalysis*. <https://doi.org/10.6084/m9.figshare.5108170.v1>
+2. Beckstein, O. et al. *Zipping and Unzipping of Adenylate Kinase*. <https://pmc.ncbi.nlm.nih.gov/articles/PMC2803350/>
+3. Michaud-Agrawal, N. et al. *MDAnalysis: A Toolkit for the Analysis of Molecular Dynamics Simulations*. <https://pmc.ncbi.nlm.nih.gov/articles/PMC3144279/>
 
-## Reproducibility and data policy
+## License
 
-- Raw topology and trajectory files are downloaded from Figshare and verified
-  against fixed SHA-256 digests.
-- Large inputs, runtime caches, and raw benchmark intermediates are excluded
-  from version control.
-- Configuration, source code, tests, manifests, summary tables, figures, and
-  documentation will be versioned where appropriate.
-- Randomized methods will use documented fixed seeds.
-- Unavailable compute resources will be reported as pending work, never as a
-  completed benchmark.
-
-## Citation
-
-If using the trajectory, cite:
-
-> Seyler, S. and Beckstein, O. (2017). *Molecular dynamics trajectory for
-> benchmarking MDAnalysis*. Figshare.
-> <https://doi.org/10.6084/m9.figshare.5108170.v1>
-
-MDAnalysis and the scientific literature used for the final methods and
-interpretation will be cited in the project report.
+Project code is released under the [MIT License](LICENSE). The trajectory is
+distributed separately under CC BY 4.0; provenance and checksums are in
+[`data/manifest.json`](data/manifest.json).

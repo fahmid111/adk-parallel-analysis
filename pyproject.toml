@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adk-parallel-analysis"
+version = "0.1.0"
+description = "Serial, OpenMP, and MPI analysis of an adenylate kinase MD trajectory"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+  {name = "Abu Humayed Azim Fahmid", email = "fahmidazim7490@gmail.com"}
+]
+dependencies = [
+  "MDAnalysis>=2.8,<3",
+  "numpy>=1.26,<3",
+  "pandas>=2.1,<3",
+  "matplotlib>=3.8,<4",
+  "PyYAML>=6,<7",
+]
+
+[project.optional-dependencies]
+mpi = ["mpi4py>=4,<5"]
+test = ["pytest>=8,<9"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+adk_analysis = ["*.c"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+markers = [
+  "mpi: tests that must be launched with at least two MPI ranks",
+  "integration: tests that use the real trajectory or multiple components",
+]

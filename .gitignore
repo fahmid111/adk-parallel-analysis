@@ -7,6 +7,8 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+build/
+*.so
 
 # Environments and local configuration
 .venv/
@@ -34,10 +36,22 @@ data/adk_equilibrium/
 slurm-*.out
 *.pid
 .cache/
+logs/*.out
+logs/*.err
+logs/*.txt
 
 # Generated analysis intermediates
 results/raw/**
+results/smoke_*/
+results/smoke3_*/
+results/validation_*/
+results/benchmarks/
+results/benchmarks_10x/
+results/dataset_inspection.json
+results/project_complete.json
+results/figures/**
 
 # Keep directory placeholders when added
 !results/raw/.gitkeep
-
+!logs/.gitkeep
+!results/figures/.gitkeep

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite this repository and the source trajectory."
+title: "Parallel Analysis and Visualization of an Adenylate Kinase MD Trajectory"
+type: software
+authors:
+  - family-names: "Fahmid"
+    given-names: "Abu Humayed Azim"
+version: 0.1.0
+date-released: 2026-11-03
+license: MIT
+repository-code: "https://github.com/fahmid111/adk-parallel-analysis"
+preferred-citation:
+  type: dataset
+  title: "Molecular dynamics trajectory for benchmarking MDAnalysis"
+  authors:
+    - family-names: "Seyler"
+      given-names: "Sean"
+    - family-names: "Beckstein"
+      given-names: "Oliver"
+  year: 2017
+  doi: "10.6084/m9.figshare.5108170.v1"

@@ -1,0 +1,34 @@
+dataset:
+  topology: data/adk_equilibrium/adk4AKE.psf
+  trajectory: data/adk_equilibrium/1ake_007-nowater-core-dt240ps.dcd
+  frame_interval_ns: 0.240
+
+selections:
+  protein: "protein"
+  alpha_carbon: "protein and name CA"
+  nmp: "protein and name CA and resid 30:59"
+  lid: "protein and name CA and resid 122:159"
+  core: "protein and name CA and (resid 1:29 or resid 60:121 or resid 160:214)"
+
+analysis:
+  start: 0
+  stop: null
+  stride: 1
+
+benchmark:
+  process_counts: [1, 2, 4, 8]
+  openmp_thread_counts: [1, 2, 4, 8]
+  repetitions: 3
+  smoke_test_frames: 50
+
+expected:
+  frames: 4187
+  atoms: 3341
+  residues: 214
+  alpha_carbons: 214
+  selection_sizes:
+    protein: 3341
+    alpha_carbon: 214
+    nmp: 30
+    lid: 38
+    core: 146
