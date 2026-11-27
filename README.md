@@ -188,7 +188,11 @@ standard deviation across the ten paired repetitions.
 
 | Parallel efficiency |
 | --- |
-| ![Strong-scaling efficiency](docs/figures/06_strong_scaling_efficiency.png) |
+| <p align="center">
+  <img src="docs/figures/06_strong_scaling_efficiency.png"
+       alt="Strong-scaling efficiency"
+       width="60%">
+</p> |
 
 | Efficiency by repetition |
 | --- |
