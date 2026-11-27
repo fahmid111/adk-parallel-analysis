@@ -303,28 +303,9 @@ adk-parallel-analysis/
 └── README.md                project report and run guide
 ```
 
-## Limitations
-
-- Only one trajectory is analyzed; there are no independent simulation replicates.
-- Solvent and ions are absent from the stored trajectory.
-- OpenMP preloading uses more memory than the streaming Serial and MPI paths.
-- Cross-method runtimes include differences in execution strategy.
-- Performance values depend on the dataset, software environment, and hardware.
-
-## Data and version-control policy
-
-The repository versions source code, configuration, tests, this README, and
-small figures. The trajectory, compiled libraries, caches, logs, and benchmark
-intermediates remain excluded by [`.gitignore`](.gitignore).
 
 ## References
 
 1. Seyler, S. and Beckstein, O. *Molecular dynamics trajectory for benchmarking MDAnalysis*. <https://doi.org/10.6084/m9.figshare.5108170.v1>
 2. Beckstein, O. et al. *Zipping and Unzipping of Adenylate Kinase*. <https://pmc.ncbi.nlm.nih.gov/articles/PMC2803350/>
 3. Michaud-Agrawal, N. et al. *MDAnalysis: A Toolkit for the Analysis of Molecular Dynamics Simulations*. <https://pmc.ncbi.nlm.nih.gov/articles/PMC3144279/>
-
-## License
-
-Project code is released under the [MIT License](LICENSE). The trajectory is
-distributed separately under CC BY 4.0; provenance and checksums are in
-[`data/manifest.json`](data/manifest.json).
