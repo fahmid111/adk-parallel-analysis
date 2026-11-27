@@ -189,7 +189,6 @@ standard deviation across the ten paired repetitions.
 | --- |
 | ![Strong-scaling efficiency](docs/figures/06_strong_scaling_efficiency.png) |
 | Efficiency by repetition |
-| --- |
 | ![Efficiency for every repetition](docs/figures/07_efficiency_by_repetition.png) |
 MPI retains 84.73% mean efficiency at eight ranks. OpenMP shows little
 thread-only speedup because trajectory reading, Kabsch alignment, and output
