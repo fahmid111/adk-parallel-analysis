@@ -43,6 +43,7 @@ as the fitting selection. The fitted coordinates are used for RMSD and RMSF,
 so whole-protein motion through the simulation box is not counted as internal
 protein motion.
 
+
 ### 2. RMSD
 
 RMSD measures the displacement from frame 0 after the CORE fit. Four time
@@ -62,7 +63,9 @@ series are calculated:
 | LID | 15.431111 | 0.000000 | 29.889874 |
 | Complete protein | 7.978772 | 0.000000 | 14.197776 |
 
-![Domain and complete-protein RMSD](docs/figures/01_rmsd.png)
+| Domain and complete-protein RMSD |
+| --- |
+| <p align="center"><img src="docs/figures/01_rmsd.png" alt="Domain and complete-protein RMSD" width="60%"></p> |
 
 ### 3. Radius of gyration
 
@@ -75,7 +78,9 @@ the original frame coordinates.
 | ---: | ---: | ---: |
 | 19.918965 | 17.204623 | 22.477112 |
 
-![Mass-weighted protein radius of gyration](docs/figures/02_radius_of_gyration.png)
+| Mass-weighted protein radius of gyration |
+| --- |
+| <p align="center"><img src="docs/figures/02_radius_of_gyration.png" alt="Mass-weighted protein radius of gyration" width="60%"></p> |
 
 ### 4. RMSF
 
@@ -90,7 +95,9 @@ can be calculated directly.
 | NMP | 30 | 2.679466 | 1.341607 | 3.752135 |
 | LID | 38 | 4.308452 | 2.160167 | 6.223413 |
 
-![Per-residue Cα RMSF](docs/figures/03_rmsf_domains.png)
+| Per-residue Cα RMSF |
+| --- |
+| <p align="center"><img src="docs/figures/03_rmsf_domains.png" alt="Per-residue Cα RMSF" width="60%"></p> |
 
 Across this trajectory, LID has the largest RMSD and RMSF, NMP is the next
 most mobile region, and CORE is the most stable. These are observations from
