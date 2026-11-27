@@ -181,6 +181,7 @@ standard deviation across the ten paired repetitions.
 | MPI | 4 | 0.610199 ± 0.003953 | 3.7285 ± 0.0214 | 93.21% ± 0.54% |
 | MPI | 8 | 0.336122 ± 0.014038 | 6.7786 ± 0.2689 | 84.73% ± 3.36% |
 
+
 | Runtime | Speedup |
 | --- | --- |
 | ![Strong-scaling runtime](docs/figures/04_strong_scaling_runtime.png) | ![Strong-scaling speedup](docs/figures/05_strong_scaling_speedup.png) |
@@ -188,18 +189,21 @@ standard deviation across the ten paired repetitions.
 | Parallel efficiency |
 | --- |
 | ![Strong-scaling efficiency](docs/figures/06_strong_scaling_efficiency.png) |
+
 | Efficiency by repetition |
+| --- |
 | ![Efficiency for every repetition](docs/figures/07_efficiency_by_repetition.png) |
+
 MPI retains 84.73% mean efficiency at eight ranks. OpenMP shows little
 thread-only speedup because trajectory reading, Kabsch alignment, and output
-work remain serial or outside the compiled parallel kernels, while the retained
-per-frame numerical kernels are small.
+operations remain serial or outside the compiled parallel kernels, while the
+remaining per-frame numerical kernels are relatively small.
 
-The ten-repetition job runs Serial once per repetition and OpenMP and MPI with
-1, 2, 4, and 8 workers. It reports each repetition plus the mean and sample
-standard deviation. Fresh performance results are written under the submitted
-job's result directory, so measurements always correspond to the current
-four-calculation workload.
+The ten-repetition job runs Serial once per repetition and OpenMP and MPI
+with 1, 2, 4, and 8 workers. It reports individual repetition results,
+along with the mean and sample standard deviation. Fresh performance results
+are written to the submitted job's result directory, ensuring that all
+measurements correspond to the current four-calculation workload.
 
 The published aggregate values are also available in
 [`benchmarks/job_7155456_efficiency_summary.csv`](benchmarks/job_7155456_efficiency_summary.csv).
