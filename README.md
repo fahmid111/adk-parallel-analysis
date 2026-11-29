@@ -32,6 +32,14 @@ and verify them against the recorded SHA-256 checksums with:
 ```bash
 python scripts/download_data.py --data-dir data
 ```
+## Trajectory visualization
+
+
+https://github.com/user-attachments/assets/3475287b-706c-4dd6-8836-2914b480f0bf
+
+
+
+Adenylate kinase trajectory visualized in VMD, with CORE in gray, NMP in blue, and LID in red.
 
 ## Scientific calculations
 
