@@ -1,7 +1,5 @@
 # Parallel Analysis of an Adenylate Kinase MD Trajectory
 
-**CSCI 596 Final Project — Abu Humayed Azim Fahmid**
-
 This project analyzes a 1.00464-µs molecular-dynamics trajectory of apo
 adenylate kinase with pure Serial, shared-memory OpenMP, and
 distributed-memory MPI implementations. All three methods perform the same
