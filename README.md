@@ -30,6 +30,27 @@ and verify them against the recorded SHA-256 checksums with:
 ```bash
 python scripts/download_data.py --data-dir data
 ```
+## Abstract
+
+Molecular dynamics simulations produce many structures that must be analyzed to understand protein motion. In this project, we analyzed a 1.005-µs trajectory of adenylate kinase using serial computing, OpenMP, and MPI. The analysis included structural alignment, root-mean-square deviation (RMSD), radius of gyration, and root-mean-square fluctuation (RMSF). These quantities describe structural changes, protein compactness, and residue flexibility. The LID domain showed the largest motion, followed by the NMP domain, while the CORE remained relatively stable. Both parallel implementations agreed numerically with the serial results within the chosen tolerances. Performance was measured using ten repeated runs with one, two, four, and eight workers. MPI achieved a mean speedup of 6.78 and an efficiency of 84.73% with eight processes, relative to its one-process performance. OpenMP showed little improvement as the number of threads increased because substantial work remained outside its parallel calculations. These results show that distributing trajectory frames with MPI was effective for this analysis.
+
+## Introduction
+
+Proteins move and change shape over time. Molecular dynamics (MD) simulations allow us to study these motions by recording atomic positions throughout a simulation. However, a trajectory contains many structures, and visual inspection alone cannot fully describe how a protein behaves. Numerical analysis is needed to measure structural changes, compactness, and flexibility.
+
+This project examines the motion of adenylate kinase using a trajectory containing 4,187 frames over approximately one microsecond. The protein is divided into three domains: CORE, NMP, and LID.
+
+| Domain | Color in the video | Meaning and role |
+| --- | --- | --- |
+| **CORE** | Green | The central framework of the protein. It stays relatively stable while the other domains move. |
+| **NMP** | Blue | The nucleotide monophosphate-binding domain. It binds AMP and helps position it for the reaction. |
+| **LID** | Red | A mobile region that acts like a lid, closing over the ATP-binding site. |
+
+During enzyme activity, NMP and LID open and close relative to the CORE, allowing molecules to bind and products to leave.
+
+We compare the motions of these domains using RMSD and RMSF. RMSD measures how much a structure differs from a reference structure, while RMSF measures how much each residue fluctuates around its average position. We also calculate the radius of gyration to describe changes in the compactness of the complete protein. Before calculating RMSD and RMSF, each frame is aligned to the first frame using the CORE region to remove overall translation and rotation.
+
+Analyzing trajectory frames also provides an opportunity to compare different computing methods. We implemented the same analysis using serial computing, OpenMP, and MPI. OpenMP uses multiple threads within one process, while MPI divides the trajectory frames among multiple processes. The goals are to describe the relative motion of the three protein domains, verify that the parallel methods reproduce the serial results, and measure how analysis time changes as more workers are used. This comparison helps identify which approach works best for the selected dataset and calculations.
 ## Trajectory visualization
 
 
