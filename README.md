@@ -1,11 +1,5 @@
 # Parallel Analysis of an Adenylate Kinase MD Trajectory
 
-This project analyzes a 1.00464-µs molecular-dynamics trajectory of apo
-adenylate kinase with pure Serial, shared-memory OpenMP, and
-distributed-memory MPI implementations. All three methods perform the same
-four scientific tasks: structural alignment, RMSD, radius of gyration, and
-RMSF. Parallel outputs are checked numerically against the Serial reference.
-
 ## Dataset
 
 The input is the public *Molecular dynamics trajectory for benchmarking
