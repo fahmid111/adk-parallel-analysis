@@ -1,5 +1,9 @@
 # Parallel Analysis of an Adenylate Kinase MD Trajectory
 
+## Abstract
+
+Molecular dynamics simulations produce many structures that must be analyzed to understand protein motion. In this project, we analyzed a 1.005-µs trajectory of adenylate kinase using serial computing, OpenMP, and MPI. The analysis included structural alignment, root-mean-square deviation (RMSD), radius of gyration, and root-mean-square fluctuation (RMSF). These quantities describe structural changes, protein compactness, and residue flexibility. The LID domain showed the largest motion, followed by the NMP domain, while the CORE remained relatively stable. Both parallel implementations agreed numerically with the serial results within the chosen tolerances. Performance was measured using ten repeated runs with one, two, four, and eight workers. MPI achieved a mean speedup of 6.78 and an efficiency of 84.73% with eight processes, relative to its one-process performance. OpenMP showed little improvement as the number of threads increased because substantial work remained outside its parallel calculations. These results show that distributing trajectory frames with MPI was effective for this analysis.
+
 ## Dataset
 
 The input is the public *Molecular dynamics trajectory for benchmarking
@@ -24,9 +28,6 @@ and verify them against the recorded SHA-256 checksums with:
 ```bash
 python scripts/download_data.py --data-dir data
 ```
-## Abstract
-
-Molecular dynamics simulations produce many structures that must be analyzed to understand protein motion. In this project, we analyzed a 1.005-µs trajectory of adenylate kinase using serial computing, OpenMP, and MPI. The analysis included structural alignment, root-mean-square deviation (RMSD), radius of gyration, and root-mean-square fluctuation (RMSF). These quantities describe structural changes, protein compactness, and residue flexibility. The LID domain showed the largest motion, followed by the NMP domain, while the CORE remained relatively stable. Both parallel implementations agreed numerically with the serial results within the chosen tolerances. Performance was measured using ten repeated runs with one, two, four, and eight workers. MPI achieved a mean speedup of 6.78 and an efficiency of 84.73% with eight processes, relative to its one-process performance. OpenMP showed little improvement as the number of threads increased because substantial work remained outside its parallel calculations. These results show that distributing trajectory frames with MPI was effective for this analysis.
 
 ## Introduction
 
