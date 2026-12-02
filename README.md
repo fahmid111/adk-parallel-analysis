@@ -59,7 +59,7 @@ Adenylate kinase trajectory visualized in VMD, with CORE in green, NMP in blue, 
 
 ### 1. Structural alignment
 
-Frame 0 is the reference structure. Every analyzed frame is translated and
+Among all the frames, Frame 0 is the reference structure. Every analyzed frame is translated and
 rotated onto frame 0 with the Kabsch algorithm, using the stable CORE Cα atoms
 as the fitting selection. The fitted coordinates are used for RMSD and RMSF,
 so whole-protein motion through the simulation box is not counted as internal
